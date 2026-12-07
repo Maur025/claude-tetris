@@ -36,6 +36,73 @@
   --danger: #d32f2f;
 }
 
+/* ---- Skins ---- (retro = estilo base) */
+:root[data-skin="neon"] {
+  --bg: #000;
+  --text: #f0faff;
+  --surface: #000;
+  --border: #00f6ff;
+  --grid: #101826;
+  --label: #8c9bff;
+  --muted: #9aa;
+  --accent: #00f6ff;
+  --accent-hover: #7dfaff;
+  --on-accent: #000;
+  --kbd-bg: #060612;
+  --kbd-border: #d400ff;
+  --kbd-text: #f0faff;
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --shadow: rgba(0, 246, 255, 0.45);
+  --danger: #ff073a;
+}
+
+[data-skin="neon"] .title span,
+[data-skin="neon"] .value,
+[data-skin="neon"] #overlay-title {
+  text-shadow: 0 0 8px currentColor, 0 0 18px currentColor;
+}
+
+:root[data-skin="pastel"] {
+  --bg: #2b2738;
+  --surface: #353046;
+  --border: #5a5275;
+  --grid: #403a54;
+  --label: #a99fc4;
+  --muted: #c3bbd8;
+  --accent: #d7b8f3;
+  --accent-hover: #e7d3fa;
+  --on-accent: #2b2738;
+  --kbd-bg: #403a54;
+  --kbd-border: #5a5275;
+  --kbd-text: #ddd6ee;
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf4f8;
+  --surface: #fffafc;
+  --border: #ecd3e0;
+  --grid: #f6e6ee;
+  --label: #8d6f80;
+  --muted: #6f5a66;
+  --accent: #8e5bb5;
+  --accent-hover: #764799;
+  --on-accent: #fff;
+  --kbd-bg: #f8e9f1;
+  --kbd-border: #e3c3d4;
+  --kbd-text: #5e4854;
+}
+
+[data-skin="pastel"] #board,
+[data-skin="pastel"] #next-canvas { border-radius: 14px; }
+
+[data-skin="pixel"] body { font-family: 'Courier New', Courier, monospace; }
+
+[data-skin="pixel"] #board,
+[data-skin="pixel"] #next-canvas,
+[data-skin="pixel"] .skin-select,
+[data-skin="pixel"] .theme-toggle,
+[data-skin="pixel"] #restart-btn { border-radius: 0; }
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -94,7 +161,33 @@ body {
   transition: border-color 0.15s;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover:enabled {
+  border-color: var(--accent);
+}
+
+.theme-toggle:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.skin-select {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 104px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.skin-select:hover,
+.skin-select:focus-visible {
   border-color: var(--accent);
 }
 
@@ -303,6 +396,7 @@ kbd {
 /* ---- Pantallas bajas: panel compacto ---- */
 @media (max-height: 720px) {
   .theme-toggle { width: 32px; height: 32px; font-size: 15px; }
+  .skin-select { width: 92px; padding: 3px 2px; font-size: 11px; }
   .title { font-size: 24px; letter-spacing: 6px; }
   .wrapper { --board-h: min(600px, calc(100dvh - 76px)); }
   .panel { gap: 10px; }

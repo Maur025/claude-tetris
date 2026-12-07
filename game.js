@@ -4,19 +4,42 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris metálico)
-  '#ff1744', // B - bomba (rojo)
-  '#7c4dff', // G - gravedad (violeta)
-];
+// Cada skin define su paleta (mismos índices que PIECES) y cómo pinta un bloque.
+// `glow` es el desenfoque de sombra, relativo al tamaño de celda.
+const SKINS = {
+  retro: {
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#90caf9', // J - azul pálido
+      '#ffb74d', // L - orange
+      '#b0bec5', // N - tuerca (gris metálico)
+      '#ff1744', // B - bomba (rojo)
+      '#7c4dff', // G - gravedad (violeta)
+    ],
+    block: drawRetroBlock,
+  },
+  neon: {
+    colors: [null, '#00f6ff', '#fff200', '#d400ff', '#39ff14', '#ff073a', '#2979ff', '#ff9100', '#e0f7ff', '#ff0055', '#8c52ff'],
+    block: drawNeonBlock,
+    glow: 0.5,
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#fdeaa7', '#d7b8f3', '#bde8c4', '#f7b7b7', '#b9cdf6', '#fbd0a6', '#cfd8dc', '#f48fb1', '#b39ddb'],
+    block: drawPastelBlock,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffcc27', '#9c4dcc', '#00b543', '#e8334f', '#3f5fd0', '#f77f00', '#8d99a6', '#d9042b', '#6a3de8'],
+    block: drawPixelBlock,
+  },
+};
+
+let skin = SKINS.retro;
+let COLORS = skin.colors;
 
 const PIECES = [
   null,
@@ -61,6 +84,8 @@ const resumeBtn = document.getElementById('resume-btn');
 const controlsBtn = document.getElementById('controls-btn');
 const pauseControls = document.getElementById('pause-controls');
 const startLevelSelect = document.getElementById('start-level');
+const skinSelect = document.getElementById('skin-select');
+const titleLetters = document.querySelectorAll('.title span');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, piecesSincePowerUp, startLevel;
 let ignoreRepeat = false; // descarta teclas mantenidas desde antes de volver al juego
@@ -229,23 +254,70 @@ function updateHUD() {
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  if (colorIndex === BOMB) {
-    drawBomb(context, x, y, size);
-    context.globalAlpha = 1;
-    return;
-  }
-  if (colorIndex === GRAVITY) {
-    drawGravity(context, x, y, size);
-    context.globalAlpha = 1;
-    return;
-  }
+  applyGlow(context, color, size);
+  if (colorIndex === BOMB) drawBomb(context, x, y, size);
+  else if (colorIndex === GRAVITY) drawGravity(context, x, y, size);
+  else skin.block(context, x * size, y * size, size, color);
+  context.restore();
+}
+
+function applyGlow(context, color, size) {
+  if (!skin.glow) return;
+  context.shadowColor = color;
+  context.shadowBlur = size * skin.glow;
+}
+
+function drawRetroBlock(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function drawNeonBlock(context, px, py, size, color) {
+  const alpha = context.globalAlpha;
+  context.fillStyle = color;
+  context.globalAlpha = alpha * 0.25; // interior tenue
+  context.fillRect(px + 3, py + 3, size - 6, size - 6);
+  context.globalAlpha = alpha;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+}
+
+function drawPastelBlock(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.beginPath();
+  context.roundRect(px + 1.5, py + 1.5, size - 3, size - 3, size * 0.3);
+  context.fill();
+  // brillo suave
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  context.beginPath();
+  context.roundRect(px + size * 0.18, py + size * 0.14, size * 0.64, size * 0.2, size * 0.1);
+  context.fill();
+}
+
+function drawPixelBlock(context, px, py, size, color) {
+  const u = size / 10; // un "píxel" de la textura
+  context.fillStyle = color;
+  context.fillRect(px, py, size, size);
+  // bisel: luz arriba/izquierda, sombra abajo/derecha
+  context.fillStyle = 'rgba(255,255,255,0.4)';
+  context.fillRect(px, py, size, u);
+  context.fillRect(px, py + u, u, size - u);
+  context.fillStyle = 'rgba(0,0,0,0.35)';
+  context.fillRect(px + u, py + size - u, size - u, u);
+  context.fillRect(px + size - u, py + u, u, size - 2 * u);
+  // tramado en damero
+  context.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let r = 2; r < 8; r++)
+    for (let c = 2 + (r % 2); c < 8; c += 2)
+      context.fillRect(px + c * u, py + r * u, u, u);
+  context.fillStyle = 'rgba(255,255,255,0.6)';
+  context.fillRect(px + 2 * u, py + 2 * u, u, u);
 }
 
 function drawBomb(context, x, y, size) {
@@ -283,13 +355,15 @@ function drawGravity(context, x, y, size) {
 
 // Arandela en el centro hueco de la tuerca; x, y = celda central
 function drawNutHole(context, x, y, size, alpha) {
+  context.save();
   context.globalAlpha = alpha ?? 1;
+  applyGlow(context, COLORS[NUT], size);
   context.strokeStyle = COLORS[NUT];
   context.lineWidth = 3;
   context.beginPath();
   context.arc((x + 0.5) * size, (y + 0.5) * size, size / 2 - 3, 0, Math.PI * 2);
   context.stroke();
-  context.globalAlpha = 1;
+  context.restore();
 }
 
 function drawGrid() {
@@ -421,6 +495,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target === skinSelect) return; // las teclas son del selector
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (e.ctrlKey || e.metaKey || e.altKey) return; // p. ej. Ctrl+P (imprimir)
     e.preventDefault();
@@ -468,15 +543,40 @@ function applyTheme(theme, save) {
   if (save) {
     try { localStorage.setItem('theme', theme); } catch (e) { /* sin almacenamiento */ }
   }
-  // Redibuja para que el canvas refleje el cambio aunque esté en pausa / game over
+  redraw();
+}
+
+// Redibuja para que el canvas refleje el cambio aunque esté en pausa / game over
+function redraw() {
   if (current && next) { draw(); drawNext(); }
 }
+
+function applySkin(name, save) {
+  if (!Object.hasOwn(SKINS, name)) name = 'retro';
+  skin = SKINS[name];
+  COLORS = skin.colors;
+  document.documentElement.dataset.skin = name;
+  skinSelect.value = name;
+  // letras del título con la paleta de la skin
+  [5, 7, 2, 4, 1, 3].forEach((type, i) => { titleLetters[i].style.color = COLORS[type]; });
+  // neon es siempre oscuro: el modo claro/oscuro no aplica
+  themeBtn.disabled = name === 'neon';
+  if (save) {
+    try { localStorage.setItem('skin', name); } catch (e) { /* sin almacenamiento */ }
+  }
+  redraw();
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value, true);
+  skinSelect.blur(); // devuelve las flechas al juego
+});
 
 themeBtn.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
   themeBtn.blur(); // evita que Espacio/Enter vuelvan a activar el botón
 });
 
-
+applySkin(document.documentElement.dataset.skin, false);
 applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', false);
 init();
