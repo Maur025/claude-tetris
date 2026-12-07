@@ -44,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (reanudar, reiniciar, ver controles, elegir nivel inicial) y **Game Over** con opción de reinicio.
+- **Pantalla de inicio** y **tabla de récords local** (top 5 con nombre, mejor combo y máximo de líneas), guardada en `localStorage` y con botón para resetearla.
 - **Power-ups** aleatorios (ver [Power-ups](#power-ups)).
 - **Skins** seleccionables en la cabecera: Retro, Neon, Pastel y Pixel art. El cambio es inmediato y se guarda en `localStorage`. Neon es siempre oscuro (desactiva el botón de modo claro/oscuro).
 
@@ -126,7 +127,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
 

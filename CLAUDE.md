@@ -22,6 +22,7 @@ Three files: `index.html` (DOM + canvases), `style.css`, `game.js` (all logic, o
 - Pause menu and game over share `#overlay`; `.is-pause` class shows the `.pause-only` items. `closeMenu()` sets `ignoreRepeat` so held keys don't act on return.
 - Piece lifecycle: `lockPiece()` = `merge()` (or `explode()` for the bomb: clears 3×3, per-column gravity, scores per cell; or `compact()` for gravity: drops every column to fill gaps) → `clearLines()` → `spawn()`. `randomPiece()` enforces `POWERUP_COOLDOWN` normal pieces between power-ups (`piecesSincePowerUp`). `spawn()` promotes `next` and triggers `endGame()` if the new piece collides.
 - Scoring/levels in `clearLines()`: `LINE_SCORES[cleared] * level`; level = `startLevel + floor(lines/10)` (`startLevel` read from `#start-level` in `init()`); `dropInterval = intervalFor(level)` = `max(100, 1000 - (level-1)*90)`. Soft drop +1/cell, hard drop +2/cell.
+- Records: `localStorage` key `tetris-records` (`{top, bestCombo, maxLines}`), top 5. Combo = consecutive locks clearing lines (no score effect). Page loads on a start screen (`gameOver = true` until `Jugar` clicked); `showOverlay()` drives start/pause/game over.
 - Rotation: `rotateCW` + horizontal-only kicks `[0,-1,1,-2,2]` in `tryRotate()`.
 - Skins: `SKINS[name]` = `{colors, block, glow?}`; `applySkin()` swaps `skin`/`COLORS`, sets `data-skin` (CSS vars per skin in `style.css`), persists in `localStorage.skin`.
 - Input: single `keydown` listener (arrows, Up/X rotate, Space hard drop, P/Escape pause menu).
