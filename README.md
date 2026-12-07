@@ -18,6 +18,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
   - [Power-ups](#power-ups)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -45,6 +46,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (reanudar, reiniciar, ver controles, elegir nivel inicial) y **Game Over** con opción de reinicio.
 - **Power-ups** aleatorios (ver [Power-ups](#power-ups)).
+- **Tabla de récords** local (ver [Récords](#récords)).
 
 ---
 
@@ -113,6 +115,17 @@ Pieza especial de **1 × 1** (cuadro violeta con una flecha hacia abajo).
 
 ---
 
+## Récords
+
+Se guardan en `localStorage` (clave `tetris-records`), solo en el navegador actual.
+
+- **Top 5** de puntuaciones con nombre. Si la partida entra, se pide el nombre en el Game Over; si se reinicia sin guardar, queda como "Anónimo".
+- Visible en la pantalla de inicio y en el Game Over, con la entrada de la última partida resaltada. Durante la partida, el `SCORE` cambia a ámbar cuando entra en el top.
+- **Mejor combo** (piezas consecutivas que eliminan al menos una línea) y **máximo de líneas** en una partida. Se registran al terminar la partida.
+- El botón **Borrar récords** elimina todo, previa confirmación.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -123,7 +136,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para el menú de **PAUSA** y la pantalla de **GAME OVER**.
+- Un overlay para la pantalla de inicio, el menú de **PAUSA** y la pantalla de **GAME OVER**.
 
 ### 2. `style.css`
 
@@ -146,6 +159,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()  → récords + botón Jugar
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
