@@ -21,5 +21,6 @@ Three files: `index.html` (DOM + canvases), `style.css`, `game.js` (all logic, o
 - Loop: `requestAnimationFrame(loop)` accumulates `dropAccum` vs `dropInterval`; `draw()` runs every frame. Pause/game over cancel `animId`; unpause restarts `loop` manually.
 - Piece lifecycle: `lockPiece()` = `merge()` (or `explode()` for the bomb: clears 3×3, per-column gravity, scores per cell; or `compact()` for gravity: drops every column to fill gaps) → `clearLines()` → `spawn()`. `randomPiece()` enforces `POWERUP_COOLDOWN` normal pieces between power-ups (`piecesSincePowerUp`). `spawn()` promotes `next` and triggers `endGame()` if the new piece collides.
 - Scoring/levels in `clearLines()`: `LINE_SCORES[cleared] * level`; level = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`. Soft drop +1/cell, hard drop +2/cell.
+- Records: `localStorage` key `tetris-records` (`{top, bestCombo, maxLines}`), top 5. Combo = consecutive locks clearing lines (no score effect). Page loads on a start screen (`gameOver = true` until `Jugar` clicked); `showOverlay()` drives start/pause/game over.
 - Rotation: `rotateCW` + horizontal-only kicks `[0,-1,1,-2,2]` in `tryRotate()`.
 - Input: single `keydown` listener (arrows, Up/X rotate, Space hard drop, P pause).
