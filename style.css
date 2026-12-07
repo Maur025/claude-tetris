@@ -196,8 +196,7 @@ kbd {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow-y: auto;
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
@@ -208,6 +207,8 @@ kbd {
 }
 
 .overlay-box {
+  margin: auto; /* centra sin recortar si no cabe y hay scroll */
+  padding: 8px 0;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -246,6 +247,106 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* ---- Récords ---- */
+.overlay [hidden] {
+  display: none;
+}
+
+.value.record {
+  color: #ffb300;
+  text-shadow: 0 0 10px rgba(255, 179, 0, 0.6);
+}
+
+.records,
+.name-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 240px;
+}
+
+.records ol {
+  list-style: none;
+  width: 100%;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+}
+
+.records li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.records li span:nth-child(2) {
+  flex: 1;
+  text-align: left;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.records li.current {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.records li.empty {
+  justify-content: center;
+  color: var(--muted);
+}
+
+.records-stats,
+.new-record {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.new-record {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.name-row {
+  display: flex;
+  gap: 6px;
+}
+
+.name-row input {
+  width: 140px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.name-row button,
+.reset-records {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.name-row button:hover {
+  border-color: var(--accent);
+}
+
+.reset-records:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* ---- Pantallas bajas: panel compacto ---- */
 @media (max-height: 720px) {
   .theme-toggle { width: 32px; height: 32px; font-size: 15px; }
@@ -257,4 +358,5 @@ kbd {
   #next-canvas { width: 80px; height: 80px; }
   .controls ul { gap: 3px; }
   .controls li { font-size: 11px; }
+  .overlay-box { gap: 6px; }
 }
