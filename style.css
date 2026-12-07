@@ -198,6 +198,7 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
@@ -208,6 +209,8 @@ kbd {
 }
 
 .overlay-box {
+  margin: auto; /* centrado sin recortar si el menú no cabe y hay scroll */
+  padding: 8px 0;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -228,22 +231,72 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
+.overlay-box .hidden {
+  display: none;
+}
+
+.menu-btn {
+  width: 200px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 10px 28px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 1px;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
+.menu-btn:hover {
+  border-color: var(--accent);
+}
+
+.menu-btn:focus-visible,
+#start-level:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#resume-btn,
+#restart-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+#resume-btn:hover,
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+.pause-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.start-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+#start-level {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.menu-hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* ---- Pantallas bajas: panel compacto ---- */
@@ -257,4 +310,6 @@ kbd {
   #next-canvas { width: 80px; height: 80px; }
   .controls ul { gap: 3px; }
   .controls li { font-size: 11px; }
+  .overlay-box, .pause-options { gap: 8px; }
+  .menu-btn { padding: 7px 20px; }
 }
