@@ -47,6 +47,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** (reanudar, reiniciar, ver controles, elegir nivel inicial) y **Game Over** con opción de reinicio.
 - **Power-ups** aleatorios (ver [Power-ups](#power-ups)).
 - **Tabla de récords** local (ver [Récords](#récords)).
+- **Skins** seleccionables: Retro, Neon, Pastel y Pixel art (se recuerda la elección).
 
 ---
 

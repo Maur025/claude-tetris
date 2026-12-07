@@ -4,20 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris metálico)
-  '#ff1744', // B - bomba (rojo)
-  '#7c4dff', // G - gravedad (violeta)
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -73,6 +59,213 @@ const recordsList = document.getElementById('records-list');
 const bestComboEl = document.getElementById('best-combo');
 const bestLinesEl = document.getElementById('best-lines');
 const resetRecordsBtn = document.getElementById('reset-records-btn');
+const skinSelect = document.getElementById('skin-select');
+const titleLetters = document.querySelectorAll('.title span');
+
+// ---- Skins ----
+// Cada skin define su paleta (mismos índices que PIECES) y sus funciones de dibujo.
+// px, py = esquina superior izquierda de la celda en píxeles.
+
+function setGlow(context, color, blur) {
+  context.shadowColor = color;
+  context.shadowBlur = blur;
+}
+
+function drawRetroCell(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  // highlight
+  context.fillStyle = 'rgba(255,255,255,0.12)';
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function drawNeonCell(context, px, py, size, color) {
+  const alpha = context.globalAlpha;
+  setGlow(context, color, size * 0.5);
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+  context.shadowBlur = 0;
+  context.fillStyle = color;
+  context.globalAlpha = alpha * 0.3;
+  context.fillRect(px + 4, py + 4, size - 8, size - 8);
+}
+
+function drawPastelCell(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.beginPath();
+  context.roundRect(px + 1.5, py + 1.5, size - 3, size - 3, size * 0.3);
+  context.fill();
+  // brillo suave
+  context.fillStyle = 'rgba(255,255,255,0.4)';
+  context.beginPath();
+  context.roundRect(px + size * 0.2, py + size * 0.14, size * 0.6, size * 0.18, size * 0.09);
+  context.fill();
+}
+
+// Sprites 7×7: cada carácter es un "píxel" cuyo color sale de la paleta ('.' = vacío)
+function drawSprite(context, px, py, size, rows, palette) {
+  const unit = (size - 2) / rows.length;
+  rows.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      if (!palette[ch]) return;
+      context.fillStyle = palette[ch];
+      context.fillRect(px + 1 + c * unit, py + 1 + r * unit, unit, unit);
+    });
+  });
+}
+
+const PIXEL_TEXTURE = [
+  'LLLLLLD',
+  'LW....D',
+  'L..D..D',
+  'L.....D',
+  'L...L.D',
+  'L.D...D',
+  'DDDDDDD',
+];
+
+const PIXEL_SHADES = {
+  L: 'rgba(255,255,255,0.35)',
+  W: 'rgba(255,255,255,0.7)',
+  D: 'rgba(0,0,0,0.3)',
+};
+
+function drawPixelCell(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  drawSprite(context, px, py, size, PIXEL_TEXTURE, PIXEL_SHADES);
+}
+
+function drawBomb(context, px, py, size, fuseColor) {
+  const cx = px + size * 0.45, cy = py + size * 0.58;
+  context.fillStyle = COLORS[BOMB];
+  context.beginPath();
+  context.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
+  context.fill();
+  // mecha
+  context.strokeStyle = fuseColor;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(cx + size * 0.2, cy - size * 0.25);
+  context.quadraticCurveTo(px + size * 0.75, py + size * 0.08, px + size * 0.92, py + size * 0.16);
+  context.stroke();
+}
+
+function drawGravity(context, px, py, size, radius, arrowColor) {
+  context.fillStyle = COLORS[GRAVITY];
+  context.beginPath();
+  context.roundRect(px + 1, py + 1, size - 2, size - 2, size * radius);
+  context.fill();
+  // flecha hacia abajo
+  context.fillStyle = arrowColor;
+  context.fillRect(px + size * 0.42, py + size * 0.15, size * 0.16, size * 0.3);
+  context.beginPath();
+  context.moveTo(px + size * 0.25, py + size * 0.43);
+  context.lineTo(px + size * 0.75, py + size * 0.43);
+  context.lineTo(px + size * 0.5, py + size * 0.68);
+  context.fill();
+  // suelo
+  context.fillRect(px + size * 0.2, py + size * 0.74, size * 0.6, size * 0.1);
+}
+
+function drawRing(context, px, py, size, width) {
+  context.strokeStyle = COLORS[NUT];
+  context.lineWidth = width;
+  context.beginPath();
+  context.arc(px + size / 2, py + size / 2, size / 2 - 3, 0, Math.PI * 2);
+  context.stroke();
+}
+
+const SKINS = {
+  retro: {
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#90caf9', // J - azul pálido
+      '#ffb74d', // L - orange
+      '#b0bec5', // N - tuerca (gris metálico)
+      '#ff1744', // B - bomba (rojo)
+      '#7c4dff', // G - gravedad (violeta)
+    ],
+    ghostAlpha: 0.2,
+    drawCell: drawRetroCell,
+    drawBomb: (context, px, py, size) => drawBomb(context, px, py, size, '#ffb300'),
+    drawGravity: (context, px, py, size) => drawGravity(context, px, py, size, 0.25, '#fff'),
+    drawNutHole: (context, px, py, size) => drawRing(context, px, py, size, 3),
+  },
+  neon: {
+    colors: [null, '#00f6ff', '#fff200', '#d400ff', '#39ff14', '#ff2a4d', '#2d7dff', '#ff9100', '#e0f7ff', '#ff0055', '#8f5bff'],
+    ghostAlpha: 0.3,
+    drawCell: drawNeonCell,
+    drawBomb(context, px, py, size) {
+      setGlow(context, COLORS[BOMB], size * 0.6);
+      drawBomb(context, px, py, size, '#fff200');
+    },
+    drawGravity(context, px, py, size) {
+      setGlow(context, COLORS[GRAVITY], size * 0.6);
+      drawGravity(context, px, py, size, 0.25, '#fff');
+    },
+    drawNutHole(context, px, py, size) {
+      setGlow(context, COLORS[NUT], size * 0.5);
+      drawRing(context, px, py, size, 2);
+    },
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#ffe9a8', '#d9b8e8', '#bfe8c0', '#f6b6b6', '#b9d3f7', '#ffd1a8', '#cfd8e3', '#f48fa8', '#b7a4f0'],
+    ghostAlpha: 0.45,
+    drawCell: drawPastelCell,
+    drawBomb: (context, px, py, size) => drawBomb(context, px, py, size, '#e0a458'),
+    drawGravity: (context, px, py, size) => drawGravity(context, px, py, size, 0.3, '#4a3b78'),
+    drawNutHole: (context, px, py, size) => drawRing(context, px, py, size, 5),
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffcc27', '#a0459c', '#00b543', '#e8364f', '#4361d8', '#f58220', '#8b9bb4', '#d8003c', '#7e46c9'],
+    ghostAlpha: 0.3,
+    drawCell: drawPixelCell,
+    drawBomb(context, px, py, size) {
+      drawSprite(context, px, py, size, [
+        '.....FY',
+        '....F..',
+        '..BBB..',
+        '.BWBBB.',
+        '.BBBBB.',
+        '.BBBBB.',
+        '..BBB..',
+      ], { B: COLORS[BOMB], W: '#fff', F: '#c2853a', Y: '#ffec27' });
+    },
+    drawGravity(context, px, py, size) {
+      drawSprite(context, px, py, size, [
+        'VVWWWVV',
+        'VVWWWVV',
+        'VWWWWWV',
+        'VVWWWVV',
+        'VVVWVVV',
+        'VVVVVVV',
+        'VWWWWWV',
+      ], { V: COLORS[GRAVITY], W: '#fff' });
+    },
+    drawNutHole(context, px, py, size) {
+      drawSprite(context, px, py, size, [
+        '..NNN..',
+        '.N...N.',
+        'N.....N',
+        'N.....N',
+        'N.....N',
+        '.N...N.',
+        '..NNN..',
+      ], { N: COLORS[NUT] });
+    },
+  },
+};
+
+// Skin activa; applySkin() las reemplaza
+let skin = SKINS.retro;
+let COLORS = skin.colors;
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, piecesSincePowerUp, startLevel, ignoreRepeat, combo, maxCombo;
 let records = loadRecords();
@@ -321,68 +514,21 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save(); // aísla alpha, sombras, etc.
   context.globalAlpha = alpha ?? 1;
-  if (colorIndex === BOMB) {
-    drawBomb(context, x, y, size);
-    context.globalAlpha = 1;
-    return;
-  }
-  if (colorIndex === GRAVITY) {
-    drawGravity(context, x, y, size);
-    context.globalAlpha = 1;
-    return;
-  }
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
-}
-
-function drawBomb(context, x, y, size) {
-  const cx = (x + 0.45) * size, cy = (y + 0.58) * size;
-  context.fillStyle = COLORS[BOMB];
-  context.beginPath();
-  context.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
-  context.fill();
-  // mecha
-  context.strokeStyle = '#ffb300';
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(cx + size * 0.2, cy - size * 0.25);
-  context.quadraticCurveTo((x + 0.75) * size, (y + 0.08) * size, (x + 0.92) * size, (y + 0.16) * size);
-  context.stroke();
-}
-
-function drawGravity(context, x, y, size) {
   const px = x * size, py = y * size;
-  context.fillStyle = COLORS[GRAVITY];
-  context.beginPath();
-  context.roundRect(px + 1, py + 1, size - 2, size - 2, size * 0.25);
-  context.fill();
-  // flecha hacia abajo
-  context.fillStyle = '#fff';
-  context.fillRect(px + size * 0.42, py + size * 0.15, size * 0.16, size * 0.3);
-  context.beginPath();
-  context.moveTo(px + size * 0.25, py + size * 0.43);
-  context.lineTo(px + size * 0.75, py + size * 0.43);
-  context.lineTo(px + size * 0.5, py + size * 0.68);
-  context.fill();
-  // suelo
-  context.fillRect(px + size * 0.2, py + size * 0.74, size * 0.6, size * 0.1);
+  if (colorIndex === BOMB) skin.drawBomb(context, px, py, size);
+  else if (colorIndex === GRAVITY) skin.drawGravity(context, px, py, size);
+  else skin.drawCell(context, px, py, size, COLORS[colorIndex]);
+  context.restore();
 }
 
 // Arandela en el centro hueco de la tuerca; x, y = celda central
 function drawNutHole(context, x, y, size, alpha) {
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.strokeStyle = COLORS[NUT];
-  context.lineWidth = 3;
-  context.beginPath();
-  context.arc((x + 0.5) * size, (y + 0.5) * size, size / 2 - 3, 0, Math.PI * 2);
-  context.stroke();
-  context.globalAlpha = 1;
+  skin.drawNutHole(context, x * size, y * size, size);
+  context.restore();
 }
 
 function drawGrid() {
@@ -416,8 +562,8 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
-  if (current.type === NUT) drawNutHole(ctx, current.x + 1, gy + 1, BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha);
+  if (current.type === NUT) drawNutHole(ctx, current.x + 1, gy + 1, BLOCK, skin.ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -534,7 +680,18 @@ function init() {
   animId = requestAnimationFrame(loop);
 }
 
+const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyX', 'KeyP'];
+
 document.addEventListener('keydown', e => {
+  // Con el selector enfocado, las teclas de juego van al juego y no cambian la skin
+  // (Alt+flecha se respeta para poder desplegarlo con el teclado)
+  if (e.target === skinSelect) {
+    if (e.altKey) return;
+    if (GAME_KEYS.includes(e.code)) {
+      e.preventDefault();
+      skinSelect.blur();
+    }
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (!e.repeat) togglePause();
     return;
@@ -616,6 +773,28 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // evita que Espacio/Enter vuelvan a activar el botón
 });
 
+function applySkin(name, save) {
+  if (!Object.hasOwn(SKINS, name)) name = 'retro';
+  skin = SKINS[name];
+  COLORS = skin.colors;
+  document.documentElement.dataset.skin = name;
+  skinSelect.value = name;
+  // T E T R I S con los colores de Z, L, O, S, I, T
+  [5, 7, 2, 4, 1, 3].forEach((type, i) => { titleLetters[i].style.color = COLORS[type]; });
+  // Neon siempre es oscuro: el modo claro/oscuro no aplica
+  themeBtn.disabled = name === 'neon';
+  if (save) {
+    try { localStorage.setItem('skin', name); } catch (e) { /* sin almacenamiento */ }
+  }
+  // Redibuja para que el canvas refleje el cambio aunque esté en pausa / game over
+  if (current && next) { draw(); drawNext(); }
+}
 
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value, true);
+  skinSelect.blur();
+});
+
+applySkin(document.documentElement.dataset.skin, false);
 applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', false);
 showStartScreen();
